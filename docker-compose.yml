@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: subasta_app
+    restart: always
+    working_dir: /app
+    volumes:
+      - ./:/app
+      - /app/vendor
+      - /app/node_modules
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=subastas
+      - DB_USERNAME=subastas
+      - DB_PASSWORD=password123
+      - APP_DEBUG=true
+      - APP_ENV=local
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - subasta_network
+
+  db:
+    image: mysql:8.0
+    container_name: subasta_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: subastas
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_USER: subastas
+      MYSQL_PASSWORD: password123
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - subasta_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: subasta_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_USER: subastas
+      PMA_PASSWORD: password123
+      PMA_ROOT_PASSWORD: root123
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+    networks:
+      - subasta_network
+
+volumes:
+  db_data:
+
+networks:
+  subasta_network:
+    driver: bridge
